@@ -1,6 +1,8 @@
 cdef extern from "forces.h":
     void ca_coulomb_force(const double* positions, double charge, double dt,
                        int num_ptcls, double delta, double k, double* forces);
+    void ca_coulomb_force_soa(const double* positions, double charge, double dt,
+                       int num_ptcls, double delta, double k, double* forces, double* workspace);
     void ca_coulomb_force_per_particle_charge(const double* positions,
                        double* charge, double dt, int num_ptcls, double delta,
                        double k, double* forces);

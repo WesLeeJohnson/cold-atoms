@@ -28,10 +28,19 @@ class CoulombForce(object):
     _epsilon0 = 8.854187817620e-12
     _k = 1.0 / (4.0 * np.pi * _epsilon0)
 
-    def __init__(self):
+    def __init__(self, use_simd=False):
         self.delta = 0.0
-        self.coulomb_force = coldatoms_lib.coulomb_force
+        self._simd_workspace = None
+        self.coulomb_force = (self._force_with_simd_workspace if use_simd
+                              else coldatoms_lib.coulomb_force)
         self.coulomb_force_per_particle_charges = coldatoms_lib.coulomb_force_per_particle_charge
+
+    def _force_with_simd_workspace(self, positions, charge, dt, delta, k, forces):
+        size = 6 * positions.shape[0]
+        if self._simd_workspace is None or self._simd_workspace.size < size:
+            self._simd_workspace = np.empty(size, dtype=np.float64)
+        coldatoms_lib.coulomb_force_soa(
+            positions, charge, dt, delta, k, forces, self._simd_workspace)
 
     def use_reference_implementations(self):
         self.coulomb_force = _coulomb_force_ref

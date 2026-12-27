@@ -122,3 +122,37 @@ The cold-atoms library relies on a number of open source libraries including
 * [jupyter](http://jupyter.org)
 * [dSFMT library for random number generation](http://www.math.sci.hiroshima-u.ac.jp/~m-mat/MT/SFMT/)
 
+
+
+## Experimental single-core Coulomb SIMD (Mac/Linux)
+
+The optional uniform-charge SoA kernel keeps pair symmetry and uses portable C99
+with compiler-generated SIMD. It does not change the default CoulombForce
+implementation, the heterogeneous-charge kernel, or the public ensemble layout.
+Enable the experimental build without fast-math:
+
+- macOS: install the Xcode Command Line Tools (`xcode-select --install` if
+  needed), then use `CC=clang`. GNU GCC installed through Homebrew can also be
+  selected by its versioned executable.
+- Debian/Ubuntu: install `build-essential` if GCC is unavailable and use
+  `CC=gcc`. On Fedora, install `gcc`.
+
+With NumPy, Cython, and setuptools installed in your Python environment, run:
+
+```sh
+COLDATOMS_SIMD=1 CC=gcc python setup.py build_ext --inplace --force
+PYTHONPATH="$PWD/src" python -m pytest -q tests/test_coulomb_pairs.py tests/test_coulomb_soa.py
+```
+
+Substitute `CC=clang` on macOS. Use a Python/Conda prefix without spaces if your
+setuptools toolchain does not correctly quote Python include paths. The build adds `-fopenmp-simd` without the OpenMP
+threading runtime, and omits `-ffast-math`. Build from a clean checkout or force
+recompilation when changing SIMD flags. Compiler support is required for the
+experimental build.
+
+Select it explicitly with `coldatoms.CoulombForce(use_simd=True)`; the force object
+owns reusable scratch space. The lower-level C and Cython function
+`coulomb_force_soa` accepts a caller-owned workspace of at least 6*N doubles.
+The default `CoulombForce()` remains unchanged until the new kernel has been
+validated on the target Linux hosts. Floating point reductions may reorder
+roundoff, so comparisons use numerical tolerances, not bitwise equality.

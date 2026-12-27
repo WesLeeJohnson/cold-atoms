@@ -4,6 +4,11 @@
 void ca_coulomb_force (const double *positions, double charge, double dt,
 	int num_ptcls, double delta, double k, double *forces);
 
+/* Experimental opt-in uniform-charge kernel. Workspace points to at least
+ * 6*num_ptcls nonoverlapping doubles, owned and reused by the caller. */
+void ca_coulomb_force_soa(const double *positions, double charge, double dt,
+    int num_ptcls, double delta, double k, double *forces, double *workspace);
+
 void ca_coulomb_force_per_particle_charge(const double *positions,
 	const double *charge, double dt,
 	int num_ptcls, double delta, double k,

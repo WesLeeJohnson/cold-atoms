@@ -37,16 +37,21 @@ def get_package_info():
     extra_compile_args = [
         '-DDSFMT_MEXP=19937'
         ]
+    simd = os.environ.get('COLDATOMS_SIMD', '0') == '1'
     if sys.platform == 'win32':
+        if simd:
+            raise RuntimeError('The experimental SIMD build is supported with GCC/Clang on Mac/Linux')
         if os.environ['PYTHON_ARCH'] == '64':
             extra_compile_args += [
                 '-DHAVE_SSE2'
                 ]
     else:
-        extra_compile_args += [
-            '-std=c99',
-            '-ffast-math',
-            '-ftree-vectorize']
+        extra_compile_args += ['-std=c99', '-ftree-vectorize']
+        if simd:
+            extra_compile_args += ['-O3', '-fno-math-errno',
+                                   '-fopenmp-simd', '-DCA_USE_OMP_SIMD']
+        else:
+            extra_compile_args += ['-ffast-math']
         if platform.machine().lower() in ('x86_64', 'amd64', 'i386', 'i686'):
             extra_compile_args += ['-DHAVE_SSE2', '-msse4']
 
@@ -56,6 +61,7 @@ def get_package_info():
         'coldatoms_lib.coldatoms_lib',
         sources=['src/coldatoms_lib/bend_kick_updater.c',
                 'src/coldatoms_lib/forces.c',
+                'src/coldatoms_lib/coulomb_soa.c',
                 'src/coldatoms_lib/ca_rand.c',
                 'src/coldatoms_lib/radiation_pressure.c',
                 'src/coldatoms_lib/dSFMT/dSFMT.c',

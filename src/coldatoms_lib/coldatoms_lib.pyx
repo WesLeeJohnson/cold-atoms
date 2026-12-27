@@ -22,6 +22,29 @@ def coulomb_force(
 
 @cython.boundscheck(False)
 @cython.wraparound(False)
+def coulomb_force_soa(
+    np.ndarray[double, ndim=2, mode="c"] positions not None,
+    double charge, double dt, double delta, double k,
+    np.ndarray[double, ndim=2, mode="c"] forces not None,
+    np.ndarray[double, ndim=1, mode="c"] workspace not None):
+    """Experimental uniform-charge force with caller-owned reusable scratch space."""
+    cdef Py_ssize_t n = positions.shape[0]
+    if positions.shape[1] != 3 or forces.shape[1] != 3 or forces.shape[0] != n:
+        raise ValueError("positions and forces must have matching (N, 3) shapes")
+    if n > 2147483647 or workspace.shape[0] < 6*n:
+        raise ValueError("workspace must provide at least 6*N doubles")
+    if not forces.flags.writeable or not workspace.flags.writeable:
+        raise ValueError("forces and workspace must be writeable")
+    if np.may_share_memory(workspace, positions) or np.may_share_memory(workspace, forces):
+        raise ValueError("workspace must not overlap positions or forces")
+    if n <= 1:
+        return
+    ccoldatoms_lib.ca_coulomb_force_soa(
+        &positions[0, 0], charge, dt, <int>n, delta, k, &forces[0, 0], &workspace[0])
+
+
+@cython.boundscheck(False)
+@cython.wraparound(False)
 def coulomb_force_per_particle_charge(
     np.ndarray[double, ndim=2, mode="c"] positions not None,
     np.ndarray[double, ndim=1, mode="c"] charges not None,
